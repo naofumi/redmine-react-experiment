@@ -169,6 +169,76 @@ class IssueListMigrationTest < ApplicationSystemTestCase
     end
   end
 
+  test 'React chrome links to project tools and opens saved queries with Inertia' do
+    log_user('jsmith', 'jsmith')
+    visit project_issues_path(@project, ui: 'react')
+
+    assert_selector '#header h1', text: @project.name
+    assert_selector '#main-menu a.issues.selected', text: 'Issues'
+    assert_link 'Overview', href: project_path(@project)
+    assert_selector '#footer a', text: 'Redmine'
+    within('#top-menu') do
+      assert_link 'My page'
+      assert_no_link 'Administration'
+    end
+    within('.issue-list-toolbar') do
+      assert_link 'New issue', href: new_project_issue_path(@project)
+      find('summary[aria-label="Actions"]').click
+      assert_link 'Summary', href: project_issues_report_path(@project)
+    end
+
+    page.execute_script('window.issueListDocument = document')
+    within('#sidebar') {click_link @query.name}
+    assert_current_path list_url(ui: 'react')
+    assert_selector '#sidebar a.query.selected', text: @query.name
+    assert_rows @delta, @bravo
+    assert page.evaluate_script('window.issueListDocument === document')
+
+    find('#sidebar-switch-button').click
+    assert_no_selector '#sidebar-wrapper', visible: true
+    find('#sidebar-switch-button').click
+    assert_selector '#sidebar-wrapper', visible: true
+
+    within('#account') do
+      find('summary').click
+      assert_text '@jsmith'
+      click_button 'Sign out'
+    end
+    assert_current_path home_path
+    assert_selector "#account a[href='#{signin_path}']"
+  end
+
+  test 'React project search and quick jump keep the Rails destinations' do
+    other_project = Project.generate!(name: 'Other portfolio project', is_public: true)
+    log_user('jsmith', 'jsmith')
+    visit list_url(ui: 'react')
+
+    within('#project-jump') do
+      find('summary').click
+      fill_in 'projects-quick-search', with: 'portfolio'
+      assert_link other_project.name, href: project_path(other_project, jump: :issues)
+    end
+
+    within('#quick-search') {find_field('q').send_keys('recipe', :enter)}
+    assert_current_path search_path(id: @project), ignore_query: true
+    assert_field 'search-input', with: 'recipe'
+  end
+
+  test 'the React mobile menu offers the saved queries' do
+    log_user('jsmith', 'jsmith')
+    visit project_issues_path(@project, ui: 'react')
+    original_size = page.current_window.size
+    page.current_window.resize_to(500, 850)
+
+    find('#header .mobile-toggle-button').click
+    within('.flyout-menu') {click_link @query.name}
+    assert_no_selector '.flyout-menu'
+    assert_current_path list_url(ui: 'react')
+    assert_rows @delta, @bravo
+  ensure
+    page.current_window.resize_to(*original_size) if original_size
+  end
+
   private
 
   def list_issue(name, tracker, private_issue: false)

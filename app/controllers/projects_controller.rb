@@ -83,13 +83,11 @@ class ProjectsController < ApplicationController
   end
 
   def autocomplete
+    projects = params[:q].present? ? Project.visible.like(params[:q]) : User.current.projects
     respond_to do |format|
-      format.js do
-        if params[:q].present?
-          @projects = Project.visible.like(params[:q]).to_a
-        else
-          @projects = User.current.projects.to_a
-        end
+      format.js {@projects = projects.to_a}
+      format.json do
+        render json: projects.map {|project| {name: project.name, href: project_path(project, jump: params[:jump])}}
       end
     end
   end

@@ -20,9 +20,19 @@ The unit of migration is a **browser page at an existing Rails route**. Each mig
 | --- | --- | --- |
 | Global and project issue lists | Inertia `Issues/Index` | React renders the query controls, rows, sidebar, pagination, and export dialog. Filter, sort, and page changes use Inertia visits. Users can bookmark a result or return with Back. |
 
-Rails owns routes, authentication, authorization, query interpretation, and CSV generation. It supplies the selected columns, rows, allowed filter choices, and navigation URLs. React owns the controls and their interaction state. Read-only formatted cells can use the existing Rails formatters.
+Rails owns routes, authentication, authorization, query interpretation, and CSV generation. It supplies the selected columns, rows, allowed filter choices, and navigation URLs. React owns the controls and their interaction state.
 
 Use Inertia visits for filtering, sorting, pagination, and saved-query navigation. Use ordinary browser navigation for links to ERB pages and native requests for downloads.
+
+## Compromises
+
+Moving Redmine’s display formatting into React is a substantial piece of work. It requires tracing rules across Rails helpers and models, designing structured Inertia props for the values those rules need, and implementing and comparing the React output across locales, user settings, permissions, and custom fields.
+
+We chose to defer that work for this iteration. Rails supplies display-ready text and small read-only HTML fragments through its existing formatters. This preserves familiar output while the list migrates, with the tradeoff that some presentation logic stays in Rails.
+
+Prefer structured props and render plain text as React text. When a formatter needs HTML, keep the insertion within the React component that displays it and use the formatter’s escaped or sanitized output. React owns the surrounding layout and controls.
+
+Each migration PR should document the Rails formatting or HTML it introduces into page props, where React renders the output, and why reuse is appropriate.
 
 ## Pilot workflow
 

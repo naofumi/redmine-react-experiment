@@ -1,0 +1,89 @@
+#app {
+  min-block-size: inherit;
+}
+
+.chrome-dropdown > summary,
+.chrome-menu-children > summary,
+#project-jump > summary {
+  list-style: none;
+}
+
+.chrome-dropdown > summary::-webkit-details-marker,
+.chrome-menu-children > summary::-webkit-details-marker,
+#project-jump > summary::-webkit-details-marker {
+  display: none;
+}
+
+.chrome-post-link {
+  inline-size: 100%;
+}
+
+.chrome-post-link button {
+  color: inherit;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: start;
+  padding: 6px 16px;
+  inline-size: 100%;
+}
+
+#main-menu .chrome-menu-children > summary {
+  cursor: pointer;
+  margin-inline-end: 8px;
+  padding: 3px 9px;
+  color: var(--oc-gray-9);
+  border: 1px solid var(--oc-blue-7);
+  border-radius: 3px;
+  background-color: var(--oc-indigo-1);
+}
+
+#main-menu .chrome-menu-children:not([open]) > ul {
+  display: none;
+}
+
+#sidebar-switch-button,
+.mobile-toggle-button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.issue-list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media screen and (min-width: 900px) {
+  body.has-main-menu #header {
+    padding-block-end: 0;
+  }
+
+  #main-menu {
+    position: relative;
+    clear: both;
+    margin-inline: -1.25rem;
+  }
+
+  #main-menu > ul {
+    flex-wrap: wrap;
+  }
+}
+
+@media screen and (max-width: 899px) {
+  #app {
+    block-size: 100%;
+  }
+
+  #header .mobile-toggle-button {
+    color: var(--oc-gray-0);
+    border-inline-start: 1px solid var(--oc-gray-3);
+  }
+
+  .flyout-menu .chrome-menu-children > summary {
+    color: white;
+    cursor: pointer;
+    padding: 6px 8px;
+  }
+}
