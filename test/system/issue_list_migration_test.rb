@@ -121,12 +121,52 @@ class IssueListMigrationTest < ApplicationSystemTestCase
 
     click_link 'Try React list'
     assert_current_path list_url(page: 2, sort: 'id:asc', ui: 'react')
-    assert_text 'The React issue list is under construction.'
+    assert_text 'Migration list'
+    assert_columns
+    assert_rows @alpha, @charlie
+    assert_selector '.pagination .items', exact_text: '(3-4/5)'
 
     click_link 'Back to classic list'
     assert_current_path classic_url
     assert_columns
     assert_rows @alpha, @charlie
+  end
+
+  test 'React saved queries preserve role visibility, sorting and page history' do
+    Capybara.using_session(:react_list_manager) do
+      log_user('jsmith', 'jsmith')
+      visit list_url(ui: 'react')
+      assert_rows @delta, @bravo
+      assert_columns
+      page.execute_script('window.issueListDocument = document')
+
+      within('table.issues thead') {click_link 'Subject'}
+      assert_rows @alpha, @bravo
+      assert_selector 'th.subject a.sort.asc'
+
+      within('.pagination') {click_link '2'}
+      assert_rows @charlie, @delta
+      assert_selector '.pagination .items', exact_text: '(3-4/5)'
+      assert page.evaluate_script('window.issueListDocument === document')
+      react_url = page.current_url
+
+      within("#issue-#{@delta.id}") {click_link @delta.subject}
+      assert_current_path issue_path(@delta)
+      page.go_back
+      assert_current_path react_url, url: true
+      assert_rows @charlie, @delta
+      assert_columns
+      assert_selector 'th.subject a.sort.asc'
+    end
+
+    Capybara.using_session(:react_list_developer) do
+      log_user('dlopper', 'foo')
+      visit list_url(ui: 'react', page: 2)
+      assert_rows @alpha, @echo
+      assert_columns
+      assert_selector '.pagination .items', exact_text: '(3-4/4)'
+      assert_no_selector "#issue-#{@charlie.id}"
+    end
   end
 
   private
@@ -147,7 +187,7 @@ class IssueListMigrationTest < ApplicationSystemTestCase
   end
 
   def assert_rows(*issues)
-    assert_selector 'table.issues tbody tr.hascontextmenu', count: issues.size
+    assert_selector 'table.issues tbody tr[id^="issue-"]', count: issues.size
     issues.each_with_index do |issue, index|
       assert_selector "table.issues tbody tr#issue-#{issue.id}:nth-child(#{index + 1})"
     end

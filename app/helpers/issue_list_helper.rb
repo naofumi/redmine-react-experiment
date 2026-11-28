@@ -1,0 +1,107 @@
+# frozen_string_literal: true
+
+module IssueListHelper
+  def issue_list_props
+    {
+      title: @query.new_record? ? l(:label_issue_plural) : @query.name,
+      projectName: @project.name,
+      description: @query.description.presence,
+      message: l(:text_issue_list_react_preview),
+      classicLabel: l(:label_issue_list_back_to_classic),
+      classicUrl: project_issues_path(@project, params: request.query_parameters.except('ui')),
+      errors: @query.errors.full_messages,
+      warnings: @query.filter_warnings,
+      noData: (@issues&.empty? ? l(:label_no_data) : nil),
+      results: issue_list_results
+    }
+  end
+
+  private
+
+  def issue_list_results
+    return unless @issues&.any?
+
+    {
+      tableClass: @query.css_classes,
+      columns: @query.inline_columns.map {|column| issue_list_column(column)},
+      groups: issue_list_groups,
+      totals: @query.totalable_columns.map {|column| total_tag(column, @query.total_for(column))},
+      pagination: issue_list_pagination
+    }
+  end
+
+  def issue_list_column(column)
+    result = {name: column.name, caption: column.caption, cssClass: column.css_classes}
+    if (sort = query_column_sort(@query, column))
+      icon = sort[:icon]
+      result[:sort] = {
+        href: url_for(sort[:url]),
+        title: sort[:link_options][:title],
+        cssClass: sort[:link_options][:class],
+        iconUrl: ("#{asset_path(sprite_source(icon))}#icon--#{icon}" if icon)
+      }
+    end
+    result
+  end
+
+  def issue_list_groups
+    groups = []
+    grouped_issue_list(@issues, @query) do |issue, level, name, count, totals|
+      if name || groups.empty?
+        heading = {name: h(name), count: count, totals: h(totals)} if name
+        groups << {key: issue.id, heading: heading, rows: []}
+      end
+
+      groups.last[:rows] << {
+        id: issue.id,
+        cssClass: issue.css_classes,
+        level: level,
+        cells: @query.inline_columns.map {|column| h(column_content(column, issue))},
+        blocks: issue_list_blocks(issue)
+      }
+    end
+    groups
+  end
+
+  def issue_list_blocks(issue)
+    @query.block_columns.filter_map do |column|
+      content = column_content(column, issue)
+      if content.present?
+        {
+          name: column.name,
+          cssClass: column.css_classes,
+          caption: (column.caption if @query.block_columns.size > 1),
+          content: h(content)
+        }
+      end
+    end
+  end
+
+  def issue_list_pagination
+    paginator = @issue_pages
+    page_url = ->(page) { issue_list_url(paginator.page_param => page) if page }
+    if paginator.multiple_pages?
+      previous = {text: "« #{l(:label_previous)}", href: page_url.call(paginator.previous_page), accessKey: accesskey(:previous)}
+      following = {text: "#{l(:label_next)} »", href: page_url.call(paginator.next_page), accessKey: accesskey(:next)}
+    end
+    per_page = per_page_options(paginator.per_page, paginator.item_count).map do |size|
+      href = issue_list_url(per_page: size, paginator.page_param => nil) unless size == paginator.per_page
+      {size: size, href: href}
+    end
+    before, after = l(:label_display_per_page, '%{links}').split('%{links}', 2)
+
+    {
+      previous: previous,
+      next: following,
+      pages: paginator.linked_pages.map {|page| {number: page, href: (page_url.call(page) unless page == paginator.page)}},
+      items: "(#{paginator.first_item}-#{paginator.last_item}/#{paginator.item_count})",
+      perPage: per_page,
+      perPageBefore: before,
+      perPageAfter: after
+    }
+  end
+
+  def issue_list_url(changes)
+    project_issues_path(@project, params: request.query_parameters.merge(changes.stringify_keys))
+  end
+end
