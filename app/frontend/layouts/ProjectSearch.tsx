@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Icon } from './ChromeControls';
+import QuickSearchInput, { type SearchSources } from './QuickSearchInput';
 
 interface ProjectLink {
   name: string;
@@ -32,6 +33,7 @@ export interface Search {
   inputKey: string | null;
   icon: string;
   jump: JumpBox;
+  suggestions: SearchSources;
 }
 
 export function SearchForm({ search, mobile = false }: { search: Search; mobile?: boolean }) {
@@ -45,7 +47,7 @@ export function SearchForm({ search, mobile = false }: { search: Search; mobile?
           ? <Icon href={search.icon} />
           : <a href={search.link} accessKey={search.searchKey ?? undefined}>{search.label}</a>}
       </label>
-      <input id={inputId} name="q" className="small" type="text" aria-label={search.label}
+      <QuickSearchInput id={inputId} label={search.label} sources={search.suggestions}
         placeholder={mobile ? search.label : undefined} accessKey={mobile ? undefined : search.inputKey ?? undefined} />
     </form>
   );

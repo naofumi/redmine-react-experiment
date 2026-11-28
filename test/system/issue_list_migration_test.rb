@@ -224,6 +224,23 @@ class IssueListMigrationTest < ApplicationSystemTestCase
     assert_field 'search-input', with: 'recipe'
   end
 
+  test 'React quick search completes issue and wiki references' do
+    log_user('jsmith', 'jsmith')
+    visit list_url(ui: 'react')
+
+    within('#quick-search') do
+      fill_in 'q', with: '#Cannot'
+      assert_selector '#q-suggestions [role=option]', text: 'Cannot print recipes'
+      find_field('q').send_keys(:enter)
+      assert_field 'q', with: '#1 '
+
+      fill_in 'q', with: 'See [[Cook'
+      find('#q-suggestions [role=option]', text: 'CookBook_documentation').click
+      assert_field 'q', with: 'See [[CookBook_documentation]] '
+    end
+    assert_current_path list_url(ui: 'react')
+  end
+
   test 'the React mobile menu offers the saved queries' do
     log_user('jsmith', 'jsmith')
     visit project_issues_path(@project, ui: 'react')

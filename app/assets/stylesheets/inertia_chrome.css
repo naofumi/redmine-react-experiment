@@ -49,6 +49,44 @@
   cursor: pointer;
 }
 
+.quick-search-input {
+  position: relative;
+  display: inline-block;
+}
+
+.quick-search-input .quick-search-suggestions {
+  position: absolute;
+  z-index: 1100;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  min-inline-size: 180px;
+  inline-size: min(300px, 90vw);
+  max-block-size: 300px;
+  overflow: auto;
+  margin: 0;
+  padding: 2px;
+  color: var(--oc-gray-9);
+  background: var(--oc-white);
+  list-style: none;
+  border: 1px solid var(--oc-gray-4);
+  border-radius: 4px;
+}
+
+.quick-search-suggestions li {
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.quick-search-suggestions [aria-selected="true"] {
+  color: var(--oc-white);
+  background: var(--oc-blue-7);
+}
+
+.flyout-menu .quick-search-suggestions {
+  inset-inline: 0;
+  inline-size: 100%;
+}
+
 .issue-list-toolbar {
   display: flex;
   align-items: center;

@@ -86,6 +86,7 @@ module IssueListChromeHelper
       searchKey: accesskey(:search),
       inputKey: accesskey(:quick_search),
       icon: issue_list_icon('search'),
+      suggestions: autocomplete_data_sources(@project),
       jump: {
         label: l(:label_jump_to_a_project),
         allLabel: l(:label_project_all),
