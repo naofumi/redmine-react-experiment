@@ -32,6 +32,7 @@ class IssuesController < ApplicationController
   rescue_from Query::QueryError, :with => :query_error
 
   helper :journals
+  helper :issue_list
   helper :projects
   helper :custom_fields
   helper :issue_relations
@@ -47,10 +48,6 @@ class IssuesController < ApplicationController
     retrieve_default_query(use_session)
     retrieve_query(IssueQuery, use_session)
 
-    if project_issue_list? && params[:ui] == 'react' && request.format.html? && (!request.xhr? || request.inertia?)
-      return render_issue_list_preview
-    end
-
     if @query.valid?
       if (request.format.csv? || request.format.pdf?) && !export_allowed?(:export_issues, @query.base_scope)
         deny_access
@@ -62,7 +59,7 @@ class IssuesController < ApplicationController
           @issue_count = @query.issue_count
           @issue_pages = Paginator.new @issue_count, per_page_option, params['page']
           @issues = @query.issues(:offset => @issue_pages.offset, :limit => @issue_pages.per_page)
-          render :layout => !request.xhr?
+          render_issue_index
         end
         format.api do
           @offset, @limit = api_offset_and_limit
@@ -94,7 +91,7 @@ class IssuesController < ApplicationController
       end
     else
       respond_to do |format|
-        format.html {render :layout => !request.xhr?}
+        format.html {render_issue_index}
         format.any(:atom, :csv, :pdf) {head :unprocessable_content}
         format.api {render_validation_errors(@query)}
       end
@@ -513,14 +510,12 @@ class IssuesController < ApplicationController
   end
   helper_method :project_issue_list?
 
-  def render_issue_list_preview
-    render inertia: 'Issues/Index', layout: 'inertia', props: {
-      title: l(:label_issue_plural),
-      projectName: @project.name,
-      message: l(:text_issue_list_react_placeholder),
-      classicLabel: l(:label_issue_list_back_to_classic),
-      classicUrl: project_issues_path(@project, params: request.query_parameters.except('ui'))
-    }
+  def render_issue_index
+    if project_issue_list? && params[:ui] == 'react' && (!request.xhr? || request.inertia?)
+      render inertia: 'Issues/Index', layout: 'inertia', props: view_context.issue_list_props
+    else
+      render :index, layout: !request.xhr?
+    end
   end
 
   def query_error(exception)
