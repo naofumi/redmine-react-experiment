@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
 module IssueListHelper
+  include IssueListChromeHelper
+
   def issue_list_props
     {
       title: @query.new_record? ? l(:label_issue_plural) : @query.name,
-      projectName: @project.name,
+      chrome: issue_list_chrome,
+      toolbar: issue_list_toolbar,
+      sidebar: issue_list_saved_queries,
       description: @query.description.presence,
       message: l(:text_issue_list_react_preview),
       classicLabel: l(:label_issue_list_back_to_classic),
@@ -17,6 +21,49 @@ module IssueListHelper
   end
 
   private
+
+  def issue_list_saved_queries
+    default_query = IssueQuery.default(project: @project)
+    private_queries, shared_queries = sidebar_queries(IssueQuery, @project).partition(&:is_private?)
+    [[l(:label_my_queries), private_queries], [l(:label_query_plural), shared_queries]].filter_map do |label, queries|
+      next if queries.empty?
+
+      links = queries.map do |query|
+        active = query == @query
+        default = query == default_query
+        {
+          label: query.name,
+          description: query.description,
+          href: project_issues_path(@project, ui: 'react', query_id: query),
+          active: active,
+          default: default,
+          clearUrl: (project_issues_path(@project, ui: 'react', set_filter: 1, sort: '', without_default: (1 if default)) if active)
+        }
+      end
+      {label: label, links: links}
+    end
+  end
+
+  def issue_list_toolbar
+    user = User.current
+    addable = user.allowed_to?(:add_issues, @project, global: true)
+    actions = [{label: l(:field_summary), href: project_issues_report_path(@project), icon: issue_list_icon('summary')}]
+    if addable && user.allowed_to?(:import_issues, @project, global: true)
+      actions << {label: l(:button_import), href: new_issues_import_path(project_id: @project), icon: issue_list_icon('import')}
+    end
+    if user.allowed_to?(:edit_project, @project) && authorize_for('projects', 'settings')
+      actions << {label: l(:label_settings), href: settings_project_path(@project, tab: 'issues'), icon: issue_list_icon('settings')}
+    end
+    {
+      newIssue: ({label: l(:label_issue_new), href: new_project_issue_path(@project), icon: issue_list_icon('add')} if
+                 addable && Issue.allowed_target_trackers(@project).any?),
+      actions: actions,
+      label: l(:button_actions),
+      actionsIcon: issue_list_icon('3-bullets'),
+      clearLabel: l(:button_clear),
+      clearIcon: issue_list_icon('clear-query')
+    }
+  end
 
   def issue_list_results
     return unless @issues&.any?

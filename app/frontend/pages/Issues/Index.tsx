@@ -1,10 +1,13 @@
-import { Head } from '@inertiajs/react';
+import ProjectLayout, { type ProjectChrome } from '../../layouts/ProjectLayout';
+import { IssueToolbar, SavedQueries, type QueryGroup, type Toolbar } from './IssueListChrome';
 import IssuePagination, { type Pagination } from './IssuePagination';
 import IssueTable, { type Table } from './IssueTable';
 
 interface Props {
   title: string;
-  projectName: string;
+  chrome: ProjectChrome;
+  toolbar: Toolbar;
+  sidebar: QueryGroup[];
   description: string | null;
   message: string;
   classicLabel: string;
@@ -16,12 +19,12 @@ interface Props {
 }
 
 export default function IssuesIndex({
-  title, projectName, description, message, classicLabel, classicUrl, errors, warnings, noData, results,
+  title, chrome, toolbar, sidebar, description, message, classicLabel, classicUrl, errors, warnings, noData, results,
 }: Props) {
   return (
-    <main id="content">
-      <Head title={`${title} - ${projectName}`} />
-      <div className="contextual"><a href={classicUrl}>{classicLabel}</a></div>
+    <ProjectLayout chrome={chrome} title={title} sidebar={sidebar.length > 0 &&
+      <SavedQueries queries={sidebar} clearLabel={toolbar.clearLabel} clearIcon={toolbar.clearIcon} />}>
+      <IssueToolbar toolbar={toolbar} classicLabel={classicLabel} classicUrl={classicUrl} />
       <h2>{title}</h2>
       {description && <p className="subtitle">{description}</p>}
       <p>{message}</p>
@@ -41,6 +44,6 @@ export default function IssuesIndex({
           <IssuePagination {...results.pagination} />
         </>
       )}
-    </main>
+    </ProjectLayout>
   );
 }
