@@ -113,6 +113,22 @@ class IssueListMigrationTest < ApplicationSystemTestCase
     end
   end
 
+  test 'the React preview switch preserves the saved query and page' do
+    log_user('jsmith', 'jsmith')
+    classic_url = list_url(page: 2, sort: 'id:asc')
+    visit classic_url
+    assert_rows @alpha, @charlie
+
+    click_link 'Try React list'
+    assert_current_path list_url(page: 2, sort: 'id:asc', ui: 'react')
+    assert_text 'The React issue list is under construction.'
+
+    click_link 'Back to classic list'
+    assert_current_path classic_url
+    assert_columns
+    assert_rows @alpha, @charlie
+  end
+
   private
 
   def list_issue(name, tracker, private_issue: false)

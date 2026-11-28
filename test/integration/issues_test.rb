@@ -20,6 +20,29 @@
 require_relative '../test_helper'
 
 class IssuesTest < Redmine::IntegrationTest
+  test 'the project issue list preview serves Inertia page data and preserves other responses' do
+    log_user('jsmith', 'jsmith')
+    preview_url = project_issues_path('ecookbook', ui: 'react')
+
+    get preview_url, headers: {'X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'text/html'}
+    assert_response :success
+    assert_equal 'true', response.headers['X-Inertia']
+    assert_equal 'Issues/Index', response.parsed_body.fetch('component')
+    assert_equal project_issues_path('ecookbook'), response.parsed_body.dig('props', 'classicUrl')
+
+    get preview_url, xhr: true
+    assert_response :success
+    assert_select '#query_form'
+
+    get issues_path, params: {ui: 'react'}
+    assert_response :success
+    assert_select '#query_form'
+
+    get project_issues_path('ecookbook', format: :csv), params: {ui: 'react'}
+    assert_response :success
+    assert_equal 'text/csv; header=present', response.media_type
+  end
+
   # create an issue
   def test_add_issue
     log_user('jsmith', 'jsmith')
