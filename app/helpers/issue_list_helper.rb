@@ -74,6 +74,10 @@ module IssueListHelper
       tableClass: @query.css_classes,
       columns: @query.inline_columns.map {|column| issue_list_column(column)},
       groups: issue_list_groups,
+      groupControls: {
+        collapseAll: l(:button_collapse_all), expandAll: l(:button_expand_all),
+        openIcon: issue_list_icon('angle-down'), closedIcon: issue_list_icon('angle-right')
+      },
       totals: @query.totalable_columns.map {|column| total_tag(column, @query.total_for(column))},
       pagination: issue_list_pagination
     }

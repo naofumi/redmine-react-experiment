@@ -316,6 +316,32 @@ class IssueListMigrationTest < ApplicationSystemTestCase
     assert_no_field 'cb_start_date'
   end
 
+  test 'React collapses one issue group or all groups together' do
+    @delta.reload.update!(description: 'Description inside the Bug group')
+    log_user('jsmith', 'jsmith')
+    visit project_issues_path(
+      @project, ui: 'react', set_filter: 1, per_page: 25,
+      subject: '~Migration list', c: %w[id subject tracker description], group_by: 'tracker'
+    )
+    assert_selector 'table.issues tbody tr[id^="issue-"]', count: 5
+    assert_selector 'td.block_column', text: 'Description inside the Bug group'
+    page.execute_script('window.issueListDocument = document')
+    bug_group = find('tr.group', text: 'Bug')
+    feature_group = find('tr.group', text: 'Feature request')
+
+    within(bug_group) {find('button.expander').click}
+    assert_no_selector "#issue-#{@delta.id}"
+    assert_no_selector 'td.block_column', text: 'Description inside the Bug group'
+    assert_selector "#issue-#{@bravo.id}"
+
+    within(feature_group) {click_button 'Collapse all'}
+    assert_no_selector 'table.issues tbody tr[id^="issue-"]'
+    within(bug_group) {click_button 'Expand all'}
+    assert_selector 'table.issues tbody tr[id^="issue-"]', count: 5
+    assert_selector 'td.block_column', text: 'Description inside the Bug group'
+    assert page.evaluate_script('window.issueListDocument === document')
+  end
+
   test 'React options apply column order, grouping, blocks and totals and can be saved as a query' do
     @delta.reload.update!(description: 'A visible description block', estimated_hours: 4)
     log_user('jsmith', 'jsmith')
