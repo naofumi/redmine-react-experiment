@@ -2,12 +2,14 @@
 
 module IssueListHelper
   include IssueListChromeHelper
+  include IssueListQueryHelper
 
   def issue_list_props
     {
       title: @query.new_record? ? l(:label_issue_plural) : @query.name,
       chrome: issue_list_chrome,
       toolbar: issue_list_toolbar,
+      queryForm: issue_list_query_form,
       sidebar: issue_list_saved_queries,
       description: @query.description.presence,
       message: l(:text_issue_list_react_preview),
