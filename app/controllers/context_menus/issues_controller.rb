@@ -21,12 +21,16 @@ module ContextMenus
   class IssuesController < BaseController
     helper :watchers
     helper :issues
+    helper :issue_list_menu
 
     before_action :find_issues, :only => :index
 
     def index
       issues
-      render_context_menu 'issues'
+      respond_to do |format|
+        format.html {render_context_menu 'issues'}
+        format.json {render json: view_context.issue_list_menu}
+      end
     end
 
     private

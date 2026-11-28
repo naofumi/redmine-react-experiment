@@ -661,6 +661,7 @@ en:
   label_issue_list_multiple_values: Select multiple values
   label_issue_list_filter_value: "%{name} value"
   label_issue_list_second_filter_value: "%{name} second value"
+  error_issue_list_action: Could not complete the issue action.
   error_issue_list_filter_values: Could not load filter values.
   button_issue_list_retry: Retry
   button_issue_list_move_top: Move to top

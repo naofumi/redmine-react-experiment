@@ -1,0 +1,74 @@
+#context-menu.react-issue-menu {
+  position: fixed;
+  max-block-size: min(70vh, 420px);
+  max-inline-size: 100vw;
+  overflow: auto;
+}
+
+#context-menu.react-issue-menu ul ul {
+  position: static;
+  display: block;
+  max-block-size: 230px;
+  overflow: auto;
+  border: 0;
+  box-shadow: none;
+  padding-inline-start: 12px;
+}
+
+#context-menu.react-issue-menu li,
+#context-menu.react-issue-menu form {
+  display: block;
+}
+
+#context-menu .issue-menu-link {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  gap: 4px;
+  padding: 6px 16px;
+  color: var(--oc-gray-8);
+  text-align: start;
+  font-weight: normal;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+#context-menu .issue-menu-link .icon-svg {
+  position: static;
+  flex-shrink: 0;
+}
+
+#context-menu .issue-menu-link:hover:not(:disabled) {
+  color: var(--oc-blue-9);
+  background: var(--oc-gray-1);
+}
+
+#context-menu .issue-menu-link:disabled {
+  color: var(--oc-gray-5);
+  cursor: default;
+}
+
+#context-menu.react-issue-menu > p {
+  padding: 4px 12px;
+}
+
+.issue-watchers-dialog {
+  inline-size: min(420px, 90vw);
+  border: 1px solid var(--oc-gray-4);
+  border-radius: 4px;
+}
+
+.issue-watchers-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.issue-watcher-candidates {
+  max-block-size: 40vh;
+  overflow: auto;
+}
+
+.issue-watcher-candidates label {
+  display: block;
+}

@@ -36,6 +36,16 @@ class WatchersController < ApplicationController
   def new
     respond_to do |format|
       format.html { render_404 }
+      format.json do
+        return render_404 if @watchables.blank?
+        return unless authorize_for_watchable_type(:add)
+
+        users = users_for_new_watcher
+        render json: {
+          users: users.map {|user| {id: user.id, name: user.name}},
+          nextOffset: (@watcher_users_next_offset if @more_users_for_watcher)
+        }
+      end
       format.js do
         @users = users_for_new_watcher
       end
@@ -143,6 +153,7 @@ class WatchersController < ApplicationController
           render(:html => text, :status => :ok, :layout => true)
         end
       end
+      format.json {head :no_content}
       format.js do
         render(:partial => 'set_watcher',
                :locals => {:user => user, :watched => watchables})
