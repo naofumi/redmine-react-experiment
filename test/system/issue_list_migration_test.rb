@@ -364,6 +364,34 @@ class IssueListMigrationTest < ApplicationSystemTestCase
     assert_not IssueQuery.exists?(saved.id)
   end
 
+  test 'L5 React exports the selected columns for all matching pages' do
+    log_user('jsmith', 'jsmith')
+    visit project_issues_path(
+      @project, ui: 'react', set_filter: 1, page: 2, sort: 'subject:asc',
+      f: %w[subject tracker_id], op: {subject: '~', tracker_id: '='},
+      v: {subject: ['Migration list'], tracker_id: [@bug.id]}, c: %w[id subject tracker]
+    )
+
+    assert_rows @delta, @echo
+    assert_selector '.pagination .items', exact_text: '(3-4/4)'
+    within('.other-formats') do
+      assert_link 'PDF', href: %r{/issues\.pdf}
+      assert_link 'Atom', href: %r{/issues\.atom}
+      click_button 'CSV'
+    end
+    within('#csv-export-form') do
+      assert_field 'Selected Columns', checked: true
+      click_button 'Export'
+    end
+
+    exported = CSV.read(downloaded_file('*.csv'), headers: true, encoding: 'bom|utf-8')
+    assert_equal ['#', 'Subject', 'Tracker'], exported.headers
+    expected = [@alpha, @charlie, @delta, @echo]
+    assert_equal expected.map {|issue| issue.id.to_s}, exported['#']
+    assert_equal expected.map(&:subject), exported['Subject']
+    assert_equal ['Bug'], exported['Tracker'].uniq
+  end
+
   private
 
   def set_date_field(id, date)

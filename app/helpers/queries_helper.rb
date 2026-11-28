@@ -445,35 +445,24 @@ module QueriesHelper
 
   # Returns the query definition as hidden field tags
   def query_as_hidden_field_tags(query)
-    tags = hidden_field_tag("set_filter", "1", :id => nil)
+    safe_join(query_definition_fields(query).map {|name, value| hidden_field_tag(name, value, id: nil)})
+  end
 
+  def query_definition_fields(query, columns: query.columns)
+    fields = [['set_filter', '1']]
     if query.filters.present?
       query.filters.each do |field, filter|
-        tags << hidden_field_tag("f[]", field, :id => nil)
-        tags << hidden_field_tag("op[#{field}]", filter[:operator], :id => nil)
-        filter[:values].each do |value|
-          tags << hidden_field_tag("v[#{field}][]", value, :id => nil)
-        end
+        fields << ['f[]', field] << ["op[#{field}]", filter[:operator]]
+        filter[:values].each {|value| fields << ["v[#{field}][]", value]}
       end
     else
-      tags << hidden_field_tag("f[]", "", :id => nil)
+      fields << ['f[]', '']
     end
-    query.columns.each do |column|
-      tags << hidden_field_tag("c[]", column.name, :id => nil)
-    end
-    if query.totalable_names.present?
-      query.totalable_names.each do |name|
-        tags << hidden_field_tag("t[]", name, :id => nil)
-      end
-    end
-    if query.group_by.present?
-      tags << hidden_field_tag("group_by", query.group_by, :id => nil)
-    end
-    if query.sort_criteria.present?
-      tags << hidden_field_tag("sort", query.sort_criteria.to_param, :id => nil)
-    end
-
-    tags
+    columns.each {|column| fields << ['c[]', column.name]}
+    query.totalable_names.each {|name| fields << ['t[]', name]}
+    fields << ['group_by', query.group_by] if query.group_by.present?
+    fields << ['sort', query.sort_criteria.to_param] if query.sort_criteria.present?
+    fields
   end
 
   def query_hidden_sort_tag(query)

@@ -1938,9 +1938,8 @@ module ApplicationHelper
   end
 
   def export_csv_encoding_select_tag
-    return if l(:general_csv_encoding).casecmp('UTF-8') == 0
-
-    options = ['UTF-8', l(:general_csv_encoding)]
+    options = export_csv_encodings
+    return if options.size == 1
     content_tag(:p) do
       concat(
         content_tag(:label) do
@@ -1951,13 +1950,14 @@ module ApplicationHelper
     end
   end
 
+  def export_csv_encodings
+    locale_encoding = l(:general_csv_encoding)
+    locale_encoding.casecmp('UTF-8') == 0 ? ['UTF-8'] : ['UTF-8', locale_encoding]
+  end
+
   def export_csv_separator_select_tag
-    options = [[l(:label_comma_char), ','], [l(:label_semi_colon_char), ';']]
-    # Add the separator from translations if it is missing
+    options = export_csv_separators
     general_csv_separator = l(:general_csv_separator)
-    unless options.index { |option| option.last == general_csv_separator }
-      options << Array.new(2, general_csv_separator)
-    end
     content_tag(:p) do
       concat(
         content_tag(:label) do
@@ -1966,6 +1966,13 @@ module ApplicationHelper
         end
       )
     end
+  end
+
+  def export_csv_separators
+    options = [[l(:label_comma_char), ','], [l(:label_semi_colon_char), ';']]
+    general_csv_separator = l(:general_csv_separator)
+    options << [general_csv_separator, general_csv_separator] unless options.any? {|option| option.last == general_csv_separator}
+    options
   end
 
   # Returns an array of error messages for bulk edited items (issues, time entries)

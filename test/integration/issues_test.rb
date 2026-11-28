@@ -20,6 +20,21 @@
 require_relative '../test_helper'
 
 class IssuesTest < Redmine::IntegrationTest
+  test 'React issue export links honor the same permission as the export endpoints' do
+    Role.find_by!(name: 'Manager').remove_permission! :export_issues
+    log_user('jsmith', 'jsmith')
+    get project_issues_path('ecookbook', ui: 'react'),
+        headers: {'X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'text/html'}
+
+    assert_response :success
+    exports = response.parsed_body.dig('props', 'exports')
+    assert_match(/\.atom/, exports.fetch('atomUrl'))
+    assert_nil exports['csv']
+    assert_nil exports['pdfUrl']
+    get project_issues_path('ecookbook', format: :csv)
+    assert_response :forbidden
+  end
+
   test 'the project issue list preview serves Inertia page data and preserves other responses' do
     log_user('jsmith', 'jsmith')
     preview_url = project_issues_path('ecookbook', ui: 'react')
