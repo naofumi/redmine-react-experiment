@@ -47,6 +47,10 @@ class IssuesController < ApplicationController
     retrieve_default_query(use_session)
     retrieve_query(IssueQuery, use_session)
 
+    if project_issue_list? && params[:ui] == 'react' && request.format.html? && (!request.xhr? || request.inertia?)
+      return render_issue_list_preview
+    end
+
     if @query.valid?
       if (request.format.csv? || request.format.pdf?) && !export_allowed?(:export_issues, @query.base_scope)
         deny_access
@@ -503,6 +507,21 @@ class IssuesController < ApplicationController
   end
 
   private
+
+  def project_issue_list?
+    request.path_parameters[:project_id].present?
+  end
+  helper_method :project_issue_list?
+
+  def render_issue_list_preview
+    render inertia: 'Issues/Index', layout: 'inertia', props: {
+      title: l(:label_issue_plural),
+      projectName: @project.name,
+      message: l(:text_issue_list_react_placeholder),
+      classicLabel: l(:label_issue_list_back_to_classic),
+      classicUrl: project_issues_path(@project, params: request.query_parameters.except('ui'))
+    }
+  end
 
   def query_error(exception)
     session.delete(:issue_query)

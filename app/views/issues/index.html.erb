@@ -1,4 +1,8 @@
 <div class="contextual">
+  <% if project_issue_list? && !request.xhr? %>
+    <%= link_to l(:label_issue_list_try_react),
+                project_issues_path(@project, params: request.query_parameters.merge('ui' => 'react')) %>
+  <% end %>
   <% if User.current.allowed_to?(:add_issues, @project, :global => true) && (@project.nil? || Issue.allowed_target_trackers(@project).any?) %>
     <%= link_to sprite_icon('add', l(:label_issue_new)), _new_project_issue_path(@project), :class => 'icon icon-add new-issue' %>
   <% end %>
