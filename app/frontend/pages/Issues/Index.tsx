@@ -43,7 +43,7 @@ export default function IssuesIndex({
           {results.totals.length > 0 && (
             <p className="query-totals" dangerouslySetInnerHTML={{ __html: results.totals.join(' ') }} />
           )}
-          <IssueTable tableClass={results.tableClass} columns={results.columns} groups={results.groups} />
+          <IssueTable {...results} />
           <IssuePagination {...results.pagination} />
         </>
       )}

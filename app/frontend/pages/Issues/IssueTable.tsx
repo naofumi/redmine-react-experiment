@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
+import { Icon } from '../../layouts/ChromeControls';
 
 interface Column {
   name: string;
@@ -31,6 +32,7 @@ export interface Table {
   tableClass: string;
   columns: Column[];
   groups: Group[];
+  groupControls: { collapseAll: string; expandAll: string; openIcon: string; closedIcon: string };
 }
 
 function ColumnHeading({ caption, cssClass, sort }: Column) {
@@ -46,22 +48,45 @@ function ColumnHeading({ caption, cssClass, sort }: Column) {
   );
 }
 
-export default function IssueTable({ tableClass, columns, groups }: Table) {
+export default function IssueTable({ tableClass, columns, groups, groupControls }: Table) {
+  const [collapsed, setCollapsed] = useState<Set<number>>(() => new Set());
+
+  function toggleGroup(key: number) {
+    setCollapsed(current => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function toggleAll(expand: boolean) {
+    setCollapsed(new Set(expand ? [] : groups.filter(group => group.heading).map(group => group.key)));
+  }
+
   return (
     <div className="autoscroll">
       <table className={`list issues odd-even ${tableClass}`}>
         <thead>
           <tr>{columns.map(column => <ColumnHeading key={column.name} {...column} />)}</tr>
         </thead>
-        <tbody>
-          {groups.map(({ key, heading, rows }) => (
-            <Fragment key={key}>
+        {groups.map(({ key, heading, rows }) => {
+          const open = !collapsed.has(key);
+          return (
+            <tbody key={key} className={open ? undefined : 'issue-group-collapsed'}>
               {heading && (
-                <tr className="group open">
+                <tr className={open ? 'group open' : 'group'}>
                   <td colSpan={columns.length}>
-                    <span className="name" dangerouslySetInnerHTML={{ __html: heading.name }} />{' '}
+                    <button type="button" className="expander icon react-query-control" aria-expanded={open}
+                      aria-labelledby={`issue-group-${key}`} onClick={() => toggleGroup(key)}>
+                      <Icon href={open ? groupControls.openIcon : groupControls.closedIcon} rtl={!open} />
+                    </button>{' '}
+                    <span id={`issue-group-${key}`} className="name" dangerouslySetInnerHTML={{ __html: heading.name }} />{' '}
                     {heading.count !== null && <span className="badge badge-count count">{heading.count}</span>}{' '}
                     {heading.totals && <span className="totals" dangerouslySetInnerHTML={{ __html: heading.totals }} />}
+                    <button type="button" className="toggle-all react-query-control" onClick={() => toggleAll(!open)}>
+                      {open ? groupControls.collapseAll : groupControls.expandAll}
+                    </button>
                   </td>
                 </tr>
               )}
@@ -86,9 +111,9 @@ export default function IssueTable({ tableClass, columns, groups }: Table) {
                   </Fragment>
                 );
               })}
-            </Fragment>
-          ))}
-        </tbody>
+            </tbody>
+          );
+        })}
       </table>
     </div>
   );
