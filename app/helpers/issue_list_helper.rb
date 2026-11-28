@@ -2,6 +2,7 @@
 
 module IssueListHelper
   include IssueListChromeHelper
+  include IssueListExportHelper
   include IssueListQueryHelper
 
   def issue_list_props
@@ -12,11 +13,11 @@ module IssueListHelper
       queryForm: issue_list_query_form,
       sidebar: issue_list_saved_queries,
       description: @query.description.presence,
-      message: l(:text_issue_list_react_preview),
       classicLabel: l(:label_issue_list_back_to_classic),
       classicUrl: project_issues_path(@project, params: request.query_parameters.except('ui')),
       errors: @query.errors.full_messages,
       warnings: @query.filter_warnings,
+      exports: issue_list_exports,
       noData: (@issues&.empty? ? l(:label_no_data) : nil),
       results: issue_list_results
     }

@@ -126,3 +126,23 @@
   align-items: center;
   gap: 4px;
 }
+
+.other-formats .csv {
+  color: var(--oc-blue-9);
+}
+
+.other-formats .csv:hover {
+  color: var(--oc-red-9);
+  text-decoration: underline;
+}
+
+#csv-export-options {
+  inline-size: min(350px, 90vw);
+  border: 1px solid var(--oc-gray-4);
+  border-radius: 4px;
+  padding: 16px;
+}
+
+#csv-export-options::backdrop {
+  background: rgba(0, 0, 0, 0.25);
+}
