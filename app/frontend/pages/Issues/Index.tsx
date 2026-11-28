@@ -1,5 +1,6 @@
 import ProjectLayout, { type ProjectChrome } from '../../layouts/ProjectLayout';
 import { IssueToolbar, SavedQueries, type QueryGroup, type Toolbar } from './IssueListChrome';
+import IssueListQueryForm, { type QueryForm } from './IssueListQueryForm';
 import IssuePagination, { type Pagination } from './IssuePagination';
 import IssueTable, { type Table } from './IssueTable';
 
@@ -8,6 +9,7 @@ interface Props {
   chrome: ProjectChrome;
   toolbar: Toolbar;
   sidebar: QueryGroup[];
+  queryForm: QueryForm;
   description: string | null;
   message: string;
   classicLabel: string;
@@ -19,7 +21,7 @@ interface Props {
 }
 
 export default function IssuesIndex({
-  title, chrome, toolbar, sidebar, description, message, classicLabel, classicUrl, errors, warnings, noData, results,
+  title, chrome, toolbar, sidebar, queryForm, description, message, classicLabel, classicUrl, errors, warnings, noData, results,
 }: Props) {
   return (
     <ProjectLayout chrome={chrome} title={title} sidebar={sidebar.length > 0 &&
@@ -28,6 +30,7 @@ export default function IssuesIndex({
       <h2>{title}</h2>
       {description && <p className="subtitle">{description}</p>}
       <p>{message}</p>
+      <IssueListQueryForm data={queryForm} />
       {warnings.map((warning, index) => <p key={index} className="warning">{warning}</p>)}
       {errors.length > 0 && (
         <div id="errorExplanation" role="alert">

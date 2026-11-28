@@ -239,7 +239,139 @@ class IssueListMigrationTest < ApplicationSystemTestCase
     page.current_window.resize_to(*original_size) if original_size
   end
 
+  test 'React applies filters and restores the filtered list through history and a copied URL' do
+    log_user('jsmith', 'jsmith')
+    visit list_url(ui: 'react')
+    assert_rows @delta, @bravo
+    page.execute_script('window.issueListDocument = document')
+
+    click_button 'Filters'
+    select 'Tracker', from: 'Add filter'
+    select 'Bug', from: 'values_tracker_id_1'
+    click_button 'Apply'
+    assert_rows @delta, @alpha
+    assert_select 'values_tracker_id_1', selected: 'Bug'
+    assert_selector '.pagination .items', exact_text: '(1-2/4)'
+
+    within('table.issues thead') {click_link 'Subject'}
+    assert_rows @alpha, @charlie
+    within('.pagination') {click_link '2'}
+    assert_rows @delta, @echo
+    assert page.evaluate_script('window.issueListDocument === document')
+    filtered_url = page.current_url
+
+    within("#issue-#{@delta.id}") {click_link @delta.subject}
+    assert_current_path issue_path(@delta)
+    page.go_back
+    assert_current_path filtered_url, url: true
+    assert_rows @delta, @echo
+    assert_columns
+    assert_select 'values_tracker_id_1', selected: 'Bug'
+    assert_selector 'th.subject a.sort.asc'
+
+    Capybara.using_session(:react_filter_bookmark) do
+      log_user('jsmith', 'jsmith')
+      visit filtered_url
+      assert_rows @delta, @echo
+      assert_columns
+      assert_select 'values_tracker_id_1', selected: 'Bug'
+      visit project_issues_path(@project, ui: 'react')
+      assert_rows @alpha, @charlie
+      assert_select 'values_tracker_id_1', selected: 'Bug'
+      within('#query_form') {click_link 'Clear'}
+      assert_current_path project_issues_path(@project, set_filter: 1, sort: '', ui: 'react')
+      assert_no_field 'values_tracker_id_1'
+    end
+  end
+
+  test 'React loads filter choices and submits a date range' do
+    @delta.reload.update!(assigned_to: @manager, start_date: '2020-01-15')
+    log_user('jsmith', 'jsmith')
+    visit list_url(ui: 'react')
+    click_button 'Filters'
+
+    select 'Assignee', from: 'Add filter'
+    assert_select 'values_assigned_to_id_1', with_options: [@manager.name]
+    within('#tr_assigned_to_id') {click_button 'Select multiple values'}
+    assert_selector 'select#values_assigned_to_id_1[multiple]'
+    select @manager.name, from: 'values_assigned_to_id_1'
+    select 'Start date', from: 'Add filter'
+    select 'between', from: 'operators_start_date'
+    set_date_field 'values_start_date_1', '2020-01-01'
+    set_date_field 'values_start_date_2', '2020-01-31'
+    click_button 'Apply'
+
+    assert_rows @delta
+    assert_field 'values_start_date_1', with: '2020-01-01'
+    assert_field 'values_start_date_2', with: '2020-01-31'
+    select 'in the next', from: 'operators_start_date'
+    assert_no_field 'values_start_date_1'
+    fill_in 'values_start_date', with: 'invalid'
+    click_button 'Apply'
+    assert_selector '#errorExplanation', text: 'Start date is invalid'
+    uncheck 'cb_start_date'
+    assert_no_field 'values_start_date'
+    click_button 'Apply'
+    assert_rows @delta
+    assert_no_field 'cb_start_date'
+  end
+
+  test 'React options apply column order, grouping, blocks and totals and can be saved as a query' do
+    @delta.reload.update!(description: 'A visible description block', estimated_hours: 4)
+    log_user('jsmith', 'jsmith')
+    visit list_url(ui: 'react')
+    click_button 'Options'
+
+    within('#options') do
+      select 'Status', from: 'Available Columns'
+      click_button 'Add'
+      select 'Status', from: 'Selected Columns'
+      click_button 'Move to top'
+      unselect 'Status', from: 'Selected Columns'
+      select 'Tracker', from: 'Selected Columns'
+      click_button 'Remove'
+      select 'Tracker', from: 'Group results by'
+      check 'Description'
+      check 'Estimated time'
+    end
+    click_button 'Apply'
+
+    assert_selector 'table.issues thead th.status'
+    assert_equal ['#', 'Status', 'Subject'], all('table.issues thead th').map(&:text)
+    assert_selector 'tr.group .name', text: 'Bug'
+    assert_selector 'td.block_column', text: 'A visible description block'
+    assert_selector '.query-totals .total-for-estimated-hours', text: 'Estimated time:'
+
+    click_button 'Options'
+    assert_select 'Group results by', selected: 'Tracker'
+    assert_field 'Description', checked: true
+    assert_field 'Estimated time', checked: true
+    click_button 'Save custom query'
+    assert_current_path new_project_query_path(@project), ignore_query: true
+    fill_in 'query_name', with: 'React query options'
+    click_button 'Save'
+    assert_text 'React query options'
+    saved = IssueQuery.find_by!(name: 'React query options')
+    assert_equal [:id, :status, :subject], saved.inline_columns.map(&:name)
+    assert_equal [:description], saved.block_columns.map(&:name)
+    assert_equal 'tracker', saved.group_by
+    assert_equal [:estimated_hours], saved.totalable_names
+
+    click_link 'Try React list'
+    assert_link 'Edit custom query', href: edit_query_path(saved)
+    accept_confirm {click_button 'Delete custom query'}
+    assert_current_path project_issues_path(@project, set_filter: 1)
+    assert_not IssueQuery.exists?(saved.id)
+  end
+
   private
+
+  def set_date_field(id, date)
+    page.execute_script(<<~JS, find_field(id), date)
+      arguments[0].valueAsDate = new Date(arguments[1]);
+      arguments[0].dispatchEvent(new Event('input', { bubbles: true }));
+    JS
+  end
 
   def list_issue(name, tracker, private_issue: false)
     Issue.create!(

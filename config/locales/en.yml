@@ -658,7 +658,16 @@ en:
   label_issue_plural: Issues
   label_issue_list_try_react: Try React list
   label_issue_list_back_to_classic: Back to classic list
-  text_issue_list_react_preview: Use the classic list to change filters, export, or run bulk actions.
+  label_issue_list_multiple_values: Select multiple values
+  label_issue_list_filter_value: "%{name} value"
+  label_issue_list_second_filter_value: "%{name} second value"
+  error_issue_list_filter_values: Could not load filter values.
+  button_issue_list_retry: Retry
+  button_issue_list_move_top: Move to top
+  button_issue_list_move_up: Move up
+  button_issue_list_move_down: Move down
+  button_issue_list_move_bottom: Move to bottom
+  text_issue_list_react_preview: Use the classic list to export or run bulk actions.
   label_issue_view_all: View all issues
   label_issues_by: "Issues by %{value}"
   label_issue_added: Issue added

@@ -23,6 +23,11 @@ module QueriesHelper
   include ApplicationHelper
 
   def filters_options_for_select(query)
+    ungrouped, groups = query_filter_choices(query)
+    options_for_select([[]] + ungrouped) + grouped_options_for_select(groups)
+  end
+
+  def query_filter_choices(query)
     ungrouped = []
     grouped = {label_string: [], label_date: [], label_time_tracking: [], label_attachment: []}
     query.available_filters.map do |field, field_options|
@@ -58,12 +63,8 @@ module QueriesHelper
     if grouped[:label_date].try(:size) == 1
       ungrouped << grouped.delete(:label_date).first
     end
-    s = options_for_select([[]] + ungrouped)
-    if grouped.present?
-      localized_grouped = grouped.map {|k, v| [k.is_a?(Symbol) ? l(k) : k.to_s, v]}
-      s << grouped_options_for_select(localized_grouped)
-    end
-    s
+    localized_groups = grouped.map {|key, values| [key.is_a?(Symbol) ? l(key) : key.to_s, values]}
+    [ungrouped, localized_groups]
   end
 
   def render_query_filter_warnings(query)
