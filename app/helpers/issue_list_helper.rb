@@ -75,7 +75,25 @@ module IssueListHelper
       columns: @query.inline_columns.map {|column| issue_list_column(column)},
       groups: issue_list_groups,
       totals: @query.totalable_columns.map {|column| total_tag(column, @query.total_for(column))},
+      rowActions: issue_list_row_actions,
       pagination: issue_list_pagination
+    }
+  end
+
+  def issue_list_row_actions
+    {
+      url: issues_context_menu_path,
+      backUrl: request.original_fullpath,
+      columns: @query.columns.map(&:name),
+      icon: issue_list_icon('3-bullets'),
+      submenuIcon: issue_list_icon('angle-right'),
+      selectedIcon: issue_list_icon('checked'),
+      labels: {
+        actions: l(:button_actions), selectAll: l(:button_check_all), unselectAll: l(:button_uncheck_all),
+        loading: l(:label_loading), error: l(:error_issue_list_action),
+        watcherSearch: l(:label_user_search), watchers: l(:permission_add_issue_watchers),
+        add: l(:button_add), cancel: l(:button_cancel), more: l(:label_show_more), empty: l(:label_no_data)
+      }
     }
   end
 

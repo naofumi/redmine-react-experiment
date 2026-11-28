@@ -43,6 +43,12 @@ class IssuesTest < Redmine::IntegrationTest
     assert_equal 'text/csv; header=present', response.media_type
   end
 
+  test 'the issue action data requires visibility of all selected issues' do
+    log_user('dlopper', 'foo')
+    get issues_context_menu_path, params: {ids: [1, 14]}, headers: {Accept: 'application/json'}
+    assert_response :forbidden
+  end
+
   # create an issue
   def test_add_issue
     log_user('jsmith', 'jsmith')

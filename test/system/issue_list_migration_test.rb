@@ -337,7 +337,7 @@ class IssueListMigrationTest < ApplicationSystemTestCase
     click_button 'Apply'
 
     assert_selector 'table.issues thead th.status'
-    assert_equal ['#', 'Status', 'Subject'], all('table.issues thead th').map(&:text)
+    assert_equal ['#', 'Status', 'Subject'], all('table.issues thead th:not(.checkbox, .buttons)').map(&:text)
     assert_selector 'tr.group .name', text: 'Bug'
     assert_selector 'td.block_column', text: 'A visible description block'
     assert_selector '.query-totals .total-for-estimated-hours', text: 'Estimated time:'
