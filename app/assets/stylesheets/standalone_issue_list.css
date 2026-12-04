@@ -1,0 +1,42 @@
+.standalone-list {
+  max-width: 110rem;
+  margin: 0 auto;
+  padding: 1.25rem clamp(0.75rem, 3vw, 2rem);
+}
+
+.standalone-list-header,
+.standalone-list-header nav,
+.standalone-list-queries,
+.standalone-list-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.standalone-list-header {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #d5d5d5;
+}
+
+.standalone-list-header p {
+  margin: 0;
+  font-weight: bold;
+}
+
+.standalone-list-header > a {
+  margin-inline-start: auto;
+}
+
+.standalone-list-queries,
+.standalone-list-pages {
+  margin: 0.75rem 0;
+}
+
+.standalone-list [aria-current="page"] {
+  font-weight: bold;
+}
+
+.standalone-list-table {
+  overflow-x: auto;
+}

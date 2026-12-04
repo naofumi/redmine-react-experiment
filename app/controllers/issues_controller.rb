@@ -43,7 +43,12 @@ class IssuesController < ApplicationController
   helper :timelog
 
   def index
-    use_session = !request.format.csv?
+    standalone_list = request.path_parameters[:standalone_issue_list]
+    if standalone_list
+      request.format = params[:format] = 'json'
+      expires_now
+    end
+    use_session = !standalone_list && !request.format.csv?
     retrieve_default_query(use_session)
     retrieve_query(IssueQuery, use_session)
 
