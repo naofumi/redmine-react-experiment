@@ -25,4 +25,12 @@ With Node 22, run `yarn install --frozen-lockfile`, `yarn build`, and `yarn type
 
 The first slice passed the Chrome system tests and the existing issue and query API regression tests. The run covered 94 tests with 519 assertions. One existing API test was excluded because its fixture needs Subversion. Chrome 158 also required a local Capybara compatibility adjustment for test cleanup.
 
-The first slice supports the columns provided by the existing issue JSON response. Unsupported cells display a dash. The grouping, totals, and rich-text slice is planned.
+The first slice supports the columns provided by the existing issue JSON response. Unsupported cells display a dash.
+
+## Findings from the display slice
+
+Rails already calculates group membership, counts, and totals for the complete visible result set. The preview exposes those values as JSON alongside the existing paginated issue records. React draws the group headings and formats the totals. Computing totals from the records the browser has loaded would give the wrong result for a multi-page query.
+
+The issue response already includes raw descriptions. For this slice, React renders paragraphs, bold text, inline code, and simple issue references. Rails supplies which reference targets the viewer can see. References outside the viewer’s permissions remain text. Full parity with Redmine’s text formatter, including rich wiki syntax and macros, remains outside the verified scope.
+
+The second slice passed 96 tests with 558 assertions, using the same Chrome adjustment and excluding the same Subversion test. The browser checks compare grouped rows and totals on both pages, follow browser history, and verify that the restricted user sees the same rows and totals as in the classic list. A description links to a private issue for the manager and shows the same reference as plain text for the restricted user.

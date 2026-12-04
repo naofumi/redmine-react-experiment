@@ -2,6 +2,7 @@
 
 class StandaloneIssueListsController < ApplicationController
   include QueriesHelper
+  helper :standalone_issue_lists
 
   before_action :find_project_by_project_id
   before_action :authorize_issue_list
@@ -34,8 +35,12 @@ class StandaloneIssueListsController < ApplicationController
         columns: query.inline_columns.map do |column|
           {key: column.name, label: column.caption, order: (column.default_order || 'asc' if column.sortable?)}
         end,
-        sort: query.sort_criteria.to_a
+        sort: query.sort_criteria.to_a,
+        showDescriptions: query.block_columns.any? {|column| column.name == :description},
+        totals: query.valid? ? view_context.standalone_issue_totals(query.totals) : []
       },
+      textFormat: Setting.text_formatting,
+      timeSpanFormat: Setting.timespan_format,
       pageSize: [per_page_option, 100].min,
       labels: {
         issues: l(:label_issue_plural),
