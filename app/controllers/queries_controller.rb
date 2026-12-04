@@ -29,17 +29,27 @@ class QueriesController < ApplicationController
   include QueriesHelper
 
   def index
-    case params[:format]
-    when 'xml', 'json'
+    standalone_list = request.path_parameters[:standalone_issue_list]
+    if standalone_list
+      find_project_by_project_id
+      return if performed? || !authorize('issues', 'index')
+
+      request.format = params[:format] = 'json'
+      expires_now
+      scope = IssueQuery.visible.global_or_on_project(@project)
+    else
+      scope = query_class.visible
+    end
+
+    if standalone_list || api_request?
       @offset, @limit = api_offset_and_limit
     else
       @limit = per_page_option
     end
-    scope = query_class.visible
     @query_count = scope.count
     @query_pages = Paginator.new @query_count, @limit, params['page']
     @queries = scope.
-                    order("#{Query.table_name}.name").
+                    order("#{Query.table_name}.name", "#{Query.table_name}.id").
                     limit(@limit).
                     offset(@offset).
                     to_a

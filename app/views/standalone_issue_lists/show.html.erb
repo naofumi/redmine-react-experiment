@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="<%= current_language %>" dir="<%= l(:direction) %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= @project.name %> - <%= l(:label_issue_plural) %></title>
+  <%= favicon %>
+  <%= stylesheet_link_tag 'application', 'responsive', 'standalone_issue_list', media: 'all' %>
+  <%= javascript_include_tag 'standalone-issue-list', type: 'module' %>
+</head>
+<body>
+  <div id="standalone-issue-list" data-settings-url="<%= standalone_issue_list_settings_path(@project) %>"></div>
+</body>
+</html>
