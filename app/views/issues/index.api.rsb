@@ -1,3 +1,4 @@
+api.standaloneDisplay(@standalone_issue_display) if @standalone_issue_display
 api.array :issues, api_meta(:total_count => @issue_count, :offset => @offset, :limit => @limit) do
   @issues.each do |issue|
     api.issue do

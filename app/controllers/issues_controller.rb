@@ -38,6 +38,7 @@ class IssuesController < ApplicationController
   helper :watchers
   helper :attachments
   helper :queries
+  helper :standalone_issue_lists
   include QueriesHelper
   helper :repositories
   helper :timelog
@@ -67,11 +68,15 @@ class IssuesController < ApplicationController
         end
         format.api do
           @offset, @limit = api_offset_and_limit
+          descriptions = standalone_list && @query.block_columns.any? {|column| column.name == :description}
           @query.column_names = %w(author)
           preload = [:tracker, :assigned_to, :category, :fixed_version, :custom_values]
           preload << {:attachments => :author} if include_in_api_response?('attachments')
           @issue_count = @query.issue_count
           @issues = @query.issues(:offset => @offset, :limit => @limit, :preload => preload)
+          if standalone_list
+            @standalone_issue_display = view_context.standalone_issue_display(@query, @issues, descriptions: descriptions)
+          end
           Issue.load_visible_relations(@issues) if include_in_api_response?('relations')
           if User.current.allowed_to?(:view_time_entries, nil, :global => true)
             Issue.load_visible_spent_hours(@issues)

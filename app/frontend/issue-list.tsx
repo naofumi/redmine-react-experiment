@@ -1,5 +1,6 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { IssueDescription, Totals, type Group, type Total } from './issue-list-display'
 
 type Direction = 'asc' | 'desc'
 type Column = { key: string; label: string; order: Direction | null }
@@ -7,16 +8,25 @@ type Settings = {
   projectName: string
   capabilities: { wikiExists: boolean; readWiki: boolean }
   urls: Record<'rows' | 'queries' | 'overview' | 'wiki' | 'classic' | 'issueRoot', string>
-  query: { id: number | null; columns: Column[]; sort: [string, Direction][] }
+  query: { id: number | null; columns: Column[]; sort: [string, Direction][]; showDescriptions: boolean; totals: Total[] }
+  textFormat: string
+  timeSpanFormat: string
   pageSize: number
   labels: Record<'issues' | 'queries' | 'wiki' | 'overview' | 'previous' | 'next' | 'empty' | 'loading', string>
 }
 type Issue = {
   id: number
   subject: string
+  description: string | null
   custom_fields?: { id: number; value: string | string[] | null }[]
 } & Record<string, unknown>
-type Results = { issues: Issue[]; offset: number; limit: number; total_count: number }
+type Results = {
+  issues: Issue[]
+  offset: number
+  limit: number
+  total_count: number
+  standaloneDisplay: { groups: Record<number, Group>; visibleReferences: number[] }
+}
 type Query = { id: number; name: string }
 type QueryResults = { queries: Query[]; offset: number; limit: number; total_count: number }
 type List = { settings: Settings; results: Results; queries: Query[] }
@@ -135,7 +145,9 @@ function IssueList({ settingsUrl }: { settingsUrl: string }) {
   if (!list) return <main className="standalone-list"><p role="status">Loading issues…</p></main>
 
   const { settings, results, queries } = list
-  const { labels, urls, query } = settings
+  const { labels, urls, query, timeSpanFormat, textFormat } = settings
+  const { groups, visibleReferences } = results.standaloneDisplay
+  const visible = new Set(visibleReferences)
   const selectedQuery = queries.find(item => item.id === query.id)
   const first = results.total_count === 0 ? 0 : results.offset + 1
   const pageCount = Math.max(1, Math.ceil(results.total_count / results.limit))
@@ -168,6 +180,9 @@ function IssueList({ settingsUrl }: { settingsUrl: string }) {
           </nav>
         )}
         {loading && <p role="status">{labels.loading}</p>}
+        {query.totals.length > 0 && (
+          <p className="query-totals"><Totals totals={query.totals} timeSpanFormat={timeSpanFormat} /></p>
+        )}
         {results.issues.length > 0 && (
           <div className="standalone-list-table">
             <table className="list issues">
@@ -188,13 +203,33 @@ function IssueList({ settingsUrl }: { settingsUrl: string }) {
                   )
                 })}</tr>
               </thead>
-              <tbody>{results.issues.map(issue => (
-                <tr key={issue.id} id={'issue-' + issue.id} className="issue">
-                  {query.columns.map(column => (
-                    <td key={column.key} className={column.key}>{issueCell(issue, column.key, urls.issueRoot)}</td>
-                  ))}
-                </tr>
-              ))}</tbody>
+              <tbody>{results.issues.map(issue => {
+                const group = groups[issue.id]
+                return (
+                  <Fragment key={issue.id}>
+                    {group && (
+                      <tr className="group">
+                        <th scope="row" colSpan={query.columns.length}>
+                          {group.label}{group.count !== null && <span className="count"> {group.count}</span>}
+                          <Totals totals={group.totals} timeSpanFormat={timeSpanFormat} />
+                        </th>
+                      </tr>
+                    )}
+                    <tr id={'issue-' + issue.id} className="issue">
+                      {query.columns.map(column => (
+                        <td key={column.key} className={column.key}>{issueCell(issue, column.key, urls.issueRoot)}</td>
+                      ))}
+                    </tr>
+                    {query.showDescriptions && issue.description?.trim() && (
+                      <tr className="standalone-list-description">
+                        <td colSpan={query.columns.length}>
+                          <IssueDescription text={issue.description} textFormat={textFormat} issueRoot={urls.issueRoot} visible={visible} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )
+              })}</tbody>
             </table>
           </div>
         )}
